@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>账户时区转点与流量高峰重合度对 ROI 的影响 · 结论报告</title>
+<meta name="description" content="NetShort 投放数据分析：账户时区转点是否落在流量高峰期，及其对付费 ROI 的影响。结论报告。">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f9f9f7;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  --accent: #2a78d6;
+  --accent-soft: #e8f1fc;
+  --accent-ink: #184f95;
+  --gray-mark: #b8b7b0;
+  --good: #006300;
+  --good-soft: rgba(12, 163, 12, 0.08);
+  --critical: #b32b2b;
+  --critical-soft: rgba(208, 59, 59, 0.08);
+  --warning: #9a6a00;
+  --warning-soft: rgba(250, 178, 25, 0.12);
+  --shadow: 0 1px 2px rgba(11, 11, 11, 0.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #ffffff;
+    --ink2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #3987e5;
+    --accent-soft: #14263d;
+    --accent-ink: #9ec5f4;
+    --gray-mark: #5d5c56;
+    --good: #0ca30c;
+    --good-soft: rgba(12, 163, 12, 0.14);
+    --critical: #e66767;
+    --critical-soft: rgba(230, 103, 103, 0.14);
+    --warning: #fab219;
+    --warning-soft: rgba(250, 178, 25, 0.16);
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d0d0d;
+  --surface: #1a1a19;
+  --ink: #ffffff;
+  --ink2: #c3c2b7;
+  --muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --accent: #3987e5;
+  --accent-soft: #14263d;
+  --accent-ink: #9ec5f4;
+  --gray-mark: #5d5c56;
+  --good: #0ca30c;
+  --good-soft: rgba(12, 163, 12, 0.14);
+  --critical: #e66767;
+  --critical-soft: rgba(230, 103, 103, 0.14);
+  --warning: #fab219;
+  --warning-soft: rgba(250, 178, 25, 0.16);
+  --shadow: none;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.wrap { max-width: 1060px; margin: 0 auto; padding: 40px 22px 88px; }
+
+header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding-bottom: 26px; border-bottom: 1px solid var(--border); }
+.eyebrow { font-size: 12px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin: 0 0 8px; }
+h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.25; margin: 0 0 10px; letter-spacing: -.01em; }
+.sub { margin: 0; color: var(--ink2); max-width: 720px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+.meta b { color: var(--ink2); font-weight: 600; }
+.theme-btn {
+  flex: none; font: inherit; font-size: 13px; color: var(--ink2); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; cursor: pointer;
+}
+.theme-btn:hover { border-color: var(--axis); }
+
+.summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 28px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 16px; box-shadow: var(--shadow); }
+.card .k { font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.card .v { margin-top: 8px; font-size: 21px; font-weight: 650; line-height: 1.3; }
+.card .s { margin-top: 6px; font-size: 13px; color: var(--ink2); line-height: 1.6; }
+.card .v.bad { color: var(--critical); }
+.card .v.good { color: var(--good); }
+
+section { margin-top: 56px; }
+h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; margin: 0 0 6px; letter-spacing: -.01em; }
+h2 .n { flex: none; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--accent-ink); background: var(--accent-soft); border-radius: 8px; }
+h3 { font-size: 15.5px; margin: 26px 0 8px; }
+p { margin: 8px 0; }
+.lead { color: var(--ink2); }
+.small { font-size: 13px; color: var(--muted); }
+.note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.callout { margin: 16px 0; padding: 14px 16px; background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; font-size: 14px; }
+.callout strong { font-weight: 650; }
+.callout.warn { background: var(--warning-soft); border-left-color: var(--warning); }
+.callout.bad { background: var(--critical-soft); border-left-color: var(--critical); }
+
+.tablewrap { margin-top: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 11.5px; font-weight: 600; color: var(--muted); background: transparent; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.mono { font-variant-numeric: tabular-nums; }
+td.hl { background: var(--critical-soft); }
+.chip { display: inline-block; margin-left: 6px; padding: 0 7px; font-size: 10.5px; line-height: 17px; border-radius: 999px; background: var(--critical-soft); color: var(--critical); vertical-align: 1px; }
+.chip.blue { background: var(--accent-soft); color: var(--accent-ink); }
+.chip.gray { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.chart { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 14px; }
+.chart h3 { margin: 0 0 2px; font-size: 14.5px; }
+.chart .cap { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+.dp-row { display: grid; grid-template-columns: 96px 1fr; align-items: center; height: 34px; }
+.dp-label { font-size: 12.5px; color: var(--ink2); white-space: nowrap; }
+.dp-track {
+  position: relative; height: 26px;
+  background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px);
+  background-size: 20% 100%;
+  border-bottom: 1px solid var(--axis);
+}
+.dp-dot {
+  position: absolute; top: 50%; transform: translate(-50%, -50%);
+  width: 10px; height: 10px; border-radius: 50%; background: var(--gray-mark);
+  box-shadow: 0 0 0 2px var(--surface); cursor: default;
+}
+.dp-dot.accent { background: var(--accent); }
+.dp-dot:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
+.dp-val { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dp-val.top { color: var(--accent-ink); font-weight: 600; }
+.dp-val.left { transform: translate(-100%, -50%); text-align: right; }
+.dp-axis { display: flex; justify-content: space-between; margin: 4px 0 0 96px; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.stat .k { font-size: 12px; color: var(--muted); }
+.stat .v { margin-top: 4px; font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
+.stat .s { margin-top: 2px; font-size: 12px; color: var(--ink2); }
+.stat .tag { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+.verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+.verdict { border: 1px solid var(--border); border-radius: 12px; padding: 18px; background: var(--surface); }
+.verdict h3 { margin: 0 0 8px; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+.verdict .icon { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.verdict.ok .icon { background: var(--good-soft); color: var(--good); }
+.verdict.no .icon { background: var(--critical-soft); color: var(--critical); }
+.verdict ul { margin: 8px 0 0; padding-left: 18px; }
+.verdict li { margin: 6px 0; font-size: 13.5px; color: var(--ink2); }
+
+ul.plain { margin: 10px 0; padding-left: 20px; }
+ul.plain li { margin: 6px 0; }
+ol.plain { margin: 10px 0; padding-left: 20px; }
+ol.plain li { margin: 8px 0; }
+
+details { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 0 16px; }
+details summary { cursor: pointer; padding: 13px 0; font-size: 14px; font-weight: 600; color: var(--ink2); }
+details[open] summary { border-bottom: 1px solid var(--grid); margin-bottom: 4px; }
+details .inner { padding-bottom: 14px; }
+
+footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+footer a { color: var(--accent-ink); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+#tip {
+  position: fixed; z-index: 50; pointer-events: none; max-width: 280px;
+  background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.5;
+  padding: 7px 10px; border-radius: 8px; opacity: 0; transform: translateY(4px); transition: opacity .12s ease;
+}
+#tip.on { opacity: 1; transform: none; }
+
+@media (max-width: 860px) {
+  .summary { grid-template-columns: 1fr 1fr; }
+  .charts { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .verdicts { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .summary { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: 1fr; }
+  header { flex-direction: column; }
+}
+@media print {
+  body { background: #fff; }
+  .theme-btn { display: none; }
+  #tip { display: none; }
+  section { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <p class="eyebrow">NetShort · 投放数据分析</p>
+    <h1>账户时区转点与流量高峰重合度<br>对 ROI 的影响 · 结论报告</h1>
+    <p class="sub">同事观察到部分市场（如巴西）在当地娱乐高峰被账户 0 时区切断时出现买量断崖。本报告用逐小时数据检验「转点落在高峰 → ROI 较差」是否成立，并给出可落地的结论。</p>
+    <div class="meta">
+      <span><b>日期</b> 2026-12-11</span>
+      <span><b>小时数据</b> 2026-12-01 ~ 12-07</span>
+      <span><b>市场</b> 巴西 pt_PT / 日本 ja_JP</span>
+      <span><b>口径</b> 付费业务 businessType=1</span>
+    </div>
+  </div>
+  <button class="theme-btn" id="theme" type="button">☾ 深色</button>
+</header>
+
+<div class="summary">
+  <div class="card">
+    <div class="k">原假设</div>
+    <div class="v bad">不成立为主因</div>
+    <div class="s">「0 点切高峰导致 0 点后 ROI 差」没有得到数据支持；转点当小时反而是全天最好之一。</div>
+  </div>
+  <div class="card">
+    <div class="k">真实现象</div>
+    <div class="v">日末一小时低质</div>
+    <div class="s">同一当地钟点横向对比，只有「该小时正好是账户日最后一小时」的时区桶明显下跌。</div>
+  </div>
+  <div class="card">
+    <div class="k">量化</div>
+    <div class="v">≈ 1.6pp</div>
+    <div class="s">巴西 UTC0 的日末落在晚间高峰，估计额外损失约 1.6pp 付费 ROI。</div>
+  </div>
+  <div class="card">
+    <div class="k">结论</div>
+    <div class="v good">不改时区</div>
+    <div class="s">固定 24h 口径下时区差距仍在，主因是账户批次；若要控，盯日末一小时，而非转点。</div>
+  </div>
+</div>
+
+<section>
+  <h2><span class="n">1</span>问题与假设</h2>
+  <p class="lead">反馈的原始观察：部分国家当地娱乐高峰被账户 0 时区切断时，投放买量出现断崖下跌，且影响 0 点后起量。推断是媒体 budget pacing 在转点时重新估算，导致高峰覆盖不足。</p>
+  <p>把这个直觉写成可检验的假设：<strong>账户 0 点落在当地流量高峰窗口内的账户，付费 ROI 系统性低于同一市场中 0 点不落在高峰的账户。</strong></p>
+  <p class="small">检验对象：巴西（主国家 UTC−3）与日本（UTC+9），账户时区 0 / +8 / −5 / −8 四个桶；指标统一用付费业务的固定 24 小时 ROI。</p>
+</section>
+
+<section>
+  <h2><span class="n">2</span>先纠偏：接口里的 roi 不是固定窗口</h2>
+  <p>小时接口每行同时返回 <code>roi</code> 和 <code>d0Nh24Roi</code>。两者不是一回事：<code>roi</code> 的分子是「账户日内回收到日切时的充值」，日初获客有接近 24 小时的回收窗口，日末获客只剩 1 小时。用一条日初、一条日末的真实行可以验证：</p>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>行</th><th>账户日位置</th><th class="num">消耗</th><th class="num">rechargeAmount</th><th class="num">d024hStandardAmt</th><th class="num">roi 字段</th><th class="num">d0Nh24Roi</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>12/9 00:00</td><td>日第一小时</td><td class="num">1,070.47</td><td class="num">489.31</td><td class="num">489.31</td><td class="num">45.71%</td><td class="num">≈45.71%</td></tr>
+        <tr><td>12/10 23:00</td><td>日最后一小时</td><td class="num">1,630.87</td><td class="num">264.65</td><td class="num">401.48</td><td class="num">16.23%</td><td class="num">24.62%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout warn"><strong>口径结论：</strong>凡是跨时区、跨小时比较 <code>roi</code>，都会被「日界落在当地几点」污染。本报告所有结论统一使用 <code>d0Nh24Roi</code>（获客后固定 24 小时 ROI），它对所有获客小时可比。</div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>市场 × 时区：固定 24h ROI</h2>
+  <p>固定 24 小时口径下，UTC0 在两个市场都是最低；UTC−5 明显更好。巴西相差 5.4pp，日本相差 6.6pp。</p>
+
+  <div class="charts">
+    <div class="chart">
+      <h3>巴西 pt_PT · 付费固定 24h ROI</h3>
+      <div class="cap">账户时区四个桶，点越靠右越好；蓝点为本次关注桶 UTC0</div>
+      <div class="dp-row">
+        <div class="dp-label">UTC0 <span class="chip blue">关注</span></div>
+        <div class="dp-track">
+          <span class="dp-dot accent" tabindex="0" style="left:20.44%" data-tip="巴西 UTC0 · 固定24h ROI 35.11% · 消耗 $181,116 · 用户 317,512"></span>
+          <span class="dp-val top" style="left:calc(20.44% + 14px)">35.11%</span>
+        </div>
+      </div>
+      <div class="dp-row">
+        <div class="dp-label">UTC+8</div>
+        <div class="dp-track">
+          <span class="dp-dot" tabindex="0" style="left:26.96%" data-tip="巴西 UTC+8 · 固定24h ROI 36.74% · 消耗 $220,940 · 用户 556,017"></span>
+          <span class="dp-val" style="left:calc(26.96% + 14px)">36.74%</span>
+        </div>
+      </div>
+      <div class="dp-row">
+        <div class="dp-label">UTC−5</div>
+        <div class="dp-track">
+          <span class="dp-dot" tabindex="0" style="left:42.0%" data-tip="巴西 UTC−5 · 固定24h ROI 40.50% · 消耗 $98,019 · 用户 139,593"></span>
+          <span class="dp-val" style="left:calc(42.0% + 14px)">40.50%</span>
+        </div>
+      </div>
+      <div class="dp-row">
+        <div class="dp-label">UTC−8</div>
+        <div class="dp-track">
+          <span class="dp-dot" tabindex="0" style="left:54.16%" data-tip="巴西 UTC−8 · 固定24h ROI 43.54% · 消耗 $8,694 · 用户 15,888（样本较小）"></span>
+          <span class="dp-val" style="left:calc(54.16% + 14px)">43.54%</span>
+        </div>
+      </div>
+      <div class="dp-axis"><span>30%</span><span>35%</span><span>40%</span><span>45%</span><span>50%</span><span>55%</span></div>
+    </div>
+
+    <div class="chart">
+      <h3>日本 ja_JP · 付费固定 24h ROI</h3>
+      <div class="cap">账户时区四个桶，点越靠右越好；蓝点为本次关注桶 UTC0</div>
+      <div class="dp-row">
+        <div class="dp-label">UTC0 <span class="chip blue">关注</span></div>
+        <div class="dp-track">
+          <span class="dp-dot accent" tabindex="0" style="left:45.32%" data-tip="日本 UTC0 · 固定24h ROI 41.33% · 消耗 $218,519 · 用户 62,050"></span>
+          <span class="dp-val top" style="left:calc(45.32% + 14px)">41.33%</span>
+        </div>
+      </div>
+      <div class="dp-row">
+        <div class="dp-label">UTC+8</div>
+        <div class="dp-track">
+          <span class="dp-dot" tabindex="0" style="left:56.52%" data-tip="日本 UTC+8 · 固定24h ROI 44.13% · 消耗 $196,243 · 用户 46,799"></span>
+          <span class="dp-val" style="left:calc(56.52% + 14px)">44.13%</span>
+        </div>
+      </div>
+      <div class="dp-row">
+        <div class="dp-label">UTC−5</div>
+        <div class="dp-track">
+          <span class="dp-dot" tabindex="0" style="left:71.72%" data-tip="日本 UTC−5 · 固定24h ROI 47.93% · 消耗 $99,961 · 用户 19,948"></span>
+          <span class="dp-val left" style="left:calc(71.72% - 14px)">47.93%</span>
+        </div>
+      </div>
+      <div class="dp-row">
+        <div class="dp-label">UTC−8</div>
+        <div class="dp-track">
+          <span class="dp-dot" tabindex="0" style="left:78.56%" data-tip="日本 UTC−8 · 固定24h ROI 49.64% · 消耗 $8,921 · 用户 1,254（样本较小）"></span>
+          <span class="dp-val left" style="left:calc(78.56% - 14px)">49.64%</span>
+        </div>
+      </div>
+      <div class="dp-axis"><span>30%</span><span>35%</span><span>40%</span><span>45%</span><span>50%</span><span>55%</span></div>
+    </div>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>市场</th><th>账户时区</th><th>转点 = 当地</th><th class="num">消耗</th><th class="num">用户</th><th class="num">单用户成本</th><th class="num">固定 24h ROI</th><th class="num">原日界 ROI</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>巴西</td><td>UTC0</td><td>21:00</td><td class="num">181,116</td><td class="num">317,512</td><td class="num">$0.57</td><td class="num">35.11%</td><td class="num">33.39%</td></tr>
+        <tr><td>巴西</td><td>UTC+8</td><td>13:00</td><td class="num">220,940</td><td class="num">556,017</td><td class="num">$0.40</td><td class="num">36.74%</td><td class="num">35.24%</td></tr>
+        <tr><td>巴西</td><td>UTC−5</td><td>02:00</td><td class="num">98,019</td><td class="num">139,593</td><td class="num">$0.70</td><td class="num">40.50%</td><td class="num">38.43%</td></tr>
+        <tr><td>巴西</td><td>UTC−8</td><td>05:00</td><td class="num">8,694</td><td class="num">15,888</td><td class="num">$0.55</td><td class="num">43.54%</td><td class="num">41.21%</td></tr>
+        <tr><td>日本</td><td>UTC0</td><td>09:00</td><td class="num">218,519</td><td class="num">62,050</td><td class="num">$3.52</td><td class="num">41.33%</td><td class="num">39.04%</td></tr>
+        <tr><td>日本</td><td>UTC+8</td><td>01:00</td><td class="num">196,243</td><td class="num">46,799</td><td class="num">$4.19</td><td class="num">44.13%</td><td class="num">42.20%</td></tr>
+        <tr><td>日本</td><td>UTC−5</td><td>14:00</td><td class="num">99,961</td><td class="num">19,948</td><td class="num">$5.01</td><td class="num">47.93%</td><td class="num">45.75%</td></tr>
+        <tr><td>日本</td><td>UTC−8</td><td>17:00</td><td class="num">8,921</td><td class="num">1,254</td><td class="num">$7.11</td><td class="num">49.64%</td><td class="num">46.48%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">固定 24h ROI 与日界 ROI 相差 1.5–3pp，但时区排序不变。UTC−8 消耗较小，仅作参考。</p>
+</section>
+
+<section>
+  <h2><span class="n">4</span>转点当小时 vs 日末当小时</h2>
+  <p>把每个桶的 24 小时按「当地钟点」排开，固定 24h ROI 的模式非常清楚：<strong>转点当小时（账户 0 点）是全天最好之一，日末当小时（账户 23 点）是全天最差之一。</strong></p>
+
+  <div class="kpis">
+    <div class="stat"><div class="k">转点当小时 · 巴西 UTC0</div><div class="v">40.20%</div><div class="s">全天 35.11% · 1.14×</div><div class="tag">当地 21:00（高峰内）</div></div>
+    <div class="stat"><div class="k">转点当小时 · 日本 UTC0</div><div class="v">70.86%</div><div class="s">全天 41.33% · 1.71×</div><div class="tag">当地 09:00（非高峰）</div></div>
+    <div class="stat"><div class="k">日末当小时 · 巴西 UTC0</div><div class="v">25.44%</div><div class="s">全天 35.11% · 0.72×</div><div class="tag">当地 20:00（高峰内）</div></div>
+    <div class="stat"><div class="k">日末当小时 · 日本 UTC0</div><div class="v">32.71%</div><div class="s">全天 41.33% · 0.79×</div><div class="tag">当地 08:00（非高峰）</div></div>
+  </div>
+
+  <h3>核心证据：同一当地钟点，横向对比四个时区</h3>
+  <p>如果低 ROI 是「这个钟点的流量质量」造成的，那么同一钟点在四个时区都应偏低。实际结果相反：<strong>每行最低的那个桶，恰好就是「这个小时是它账户日最后一小时」的桶。</strong></p>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>市场</th><th>当地钟点</th><th class="num">tz0</th><th class="num">tz+8</th><th class="num">tz−5</th><th class="num">tz−8</th><th>谁的账户日在此结束</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>巴西</td><td>20:00</td><td class="num hl">25.44% <span class="chip">日末</span></td><td class="num">37.52%</td><td class="num">39.58%</td><td class="num">32.56%</td><td>UTC0</td></tr>
+        <tr><td>巴西</td><td>01:00</td><td class="num">40.36%</td><td class="num">34.52%</td><td class="num hl">23.60% <span class="chip">日末</span></td><td class="num">46.06%</td><td>UTC−5</td></tr>
+        <tr><td>日本</td><td>08:00</td><td class="num hl">32.71% <span class="chip">日末</span></td><td class="num">42.87%</td><td class="num">48.42%</td><td class="num">56.98%</td><td>UTC0</td></tr>
+        <tr><td>日本</td><td>13:00</td><td class="num">40.91%</td><td class="num">44.22%</td><td class="num hl">27.63% <span class="chip">日末</span></td><td class="num">52.43%</td><td>UTC−5</td></tr>
+        <tr><td>日本</td><td>16:00</td><td class="num">34.69%</td><td class="num">44.18%</td><td class="num">58.32%</td><td class="num hl">30.56% <span class="chip">日末</span></td><td>UTC−8</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">数值为固定 24h ROI。UTC−8 的消耗与用户量较小，结论主要看前四行。</p>
+
+  <div class="callout"><strong>读法：</strong>巴西当地 20:00，UTC0 只有 25.44%，而同样在 20:00 的 UTC+8 / UTC−5 分别是 37.52% / 39.58%——差的是「日末」这个位置，不是 20 点这个钟点。日本当地 08:00 同样如此。</div>
+</section>
+
+<section>
+  <h2><span class="n">5</span>量化：日末落在高峰的代价</h2>
+  <p>估计损失 = 日末小时的日耗占比 ×（1 − 日末小时 ROI / 全天 ROI）。日末小时落在高峰时，占比更大，损失被放大。</p>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>市场</th><th>时区</th><th>日末 = 当地</th><th class="num">日末消耗占比</th><th class="num">日末固定 ROI</th><th class="num">全天固定 ROI</th><th class="num">估计损失</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>巴西</td><td>UTC0</td><td>20:00（高峰）</td><td class="num">5.9%</td><td class="num">25.44%</td><td class="num">35.11%</td><td class="num">1.6pp</td></tr>
+        <tr><td>巴西</td><td>UTC−5</td><td>01:00（低峰）</td><td class="num">2.5%</td><td class="num">23.60%</td><td class="num">40.50%</td><td class="num">1.0pp</td></tr>
+        <tr><td>日本</td><td>UTC0</td><td>08:00（低峰）</td><td class="num">4.2%</td><td class="num">32.71%</td><td class="num">41.33%</td><td class="num">0.9pp</td></tr>
+        <tr><td>日本</td><td>UTC−5</td><td>13:00（中段）</td><td class="num">4.6%</td><td class="num">27.63%</td><td class="num">47.93%</td><td class="num">2.0pp</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout bad"><strong>量级不足以支撑大规则：</strong>巴西 UTC0 与 UTC−5 的日末损失差只有 0.6pp，占两者总差距（5.4pp）约 11%；日本方向相反——UTC0 的日末损失（0.9pp）反而小于 UTC−5（2.0pp），完全不能解释 6.6pp 的差距。</div>
+</section>
+
+<section>
+  <h2><span class="n">6</span>结论</h2>
+  <div class="verdicts">
+    <div class="verdict ok">
+      <h3><span class="icon">✓</span>可以做实</h3>
+      <ul>
+        <li>账户日末最后一小时（转点前一小时）买量质量系统性偏低，且与当地钟点无关。</li>
+        <li>日末落在高峰会放大损失：巴西 UTC0 估计约 1.6pp。</li>
+        <li>转点当小时本身质量很好（1.1–1.7× 全天），不是问题所在。</li>
+      </ul>
+    </div>
+    <div class="verdict no">
+      <h3><span class="icon">✕</span>不能做实</h3>
+      <ul>
+        <li>「转点落在高峰」是时区 ROI 差距的主因——固定 24h 口径下差距仍有 5.4pp / 6.6pp，日末只解释约 11%，日本甚至反向。</li>
+        <li>「0 点后起量 / 质量差」——转点当小时反而是全天最好之一。</li>
+        <li>基于日界口径 <code>roi</code> 做的时区判断，结论会被回收窗口长度污染。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>建议</h3>
+  <ol class="plain">
+    <li><strong>不上线「时区转点避开高峰」规则。</strong>当前证据不支持，且改时区会重置学习、影响报表口径。</li>
+    <li><strong>若要控损，盯「日末最后一小时的低质花费」</strong>：识别日末小时 CAC 异常升高、固定 24h ROI 显著低于全天均值的账户，做限价/降预算。</li>
+    <li><strong>评估口径统一用 <code>d0Nh24Roi</code>（固定 24h）</strong>，不要用受日界影响的 <code>roi</code> / 日级 ROI 做跨时区比较。</li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">7</span>局限与下一步</h2>
+  <ul class="plain">
+    <li>样本为 7 天、2 个市场；pt_PT 语言市场还包含葡萄牙，无法从该接口拆分国家。</li>
+    <li>跨时区对照是不同账户群，仍存在账户批次/媒体/投手/预算触顶的混杂；UTC−8 桶样本较小。</li>
+    <li>下一步建议：同账户改时区前后对比，或按媒体、投手、预算触顶做账户级匹配；必要时从只读库 <code>np_ad_hour_cost</code> 拉账户粒度数据。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">8</span>附录</h2>
+  <details>
+    <summary>数据接口与参数</summary>
+    <div class="inner">
+      <ul class="plain">
+        <li><code>POST /prod-api/put/dashboard/hours/roi</code>：逐小时 ROI，返回 <code>roiStatisticsVos</code>（每天 24 行）+ 汇总。</li>
+        <li><code>POST /prod-api/put/dashboard/between/cost_list</code>：日级消耗与 ROI 汇总。</li>
+        <li>参数：<code>language=pt_PT / ja_JP</code>，<code>adTimeZoneList=[0, 8, −5, −8]</code>，<code>businessType=1</code>（付费），<code>startDate=2026-12-01</code>，<code>endDate=2026-12-07</code>。</li>
+        <li>字段：<code>cost</code>、<code>totalNormalUserCnt</code>、<code>roi</code>（账户日内口径）、<code>d0Nh24Roi</code>（获客后固定 24 小时口径）。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>补充：11 月五市场付费 ROI 扫描（日界口径，仅作方向参考）</summary>
+    <div class="inner">
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr><th>市场</th><th class="num">UTC0</th><th class="num">UTC+8</th><th class="num">UTC−5</th><th class="num">UTC−8</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>ja_JP</td><td class="num">41.95%</td><td class="num">43.28%</td><td class="num">43.93%</td><td class="num">43.44%</td></tr>
+            <tr><td>pt_PT</td><td class="num">35.16%</td><td class="num">36.15%</td><td class="num">37.37%</td><td class="num">36.58%</td></tr>
+            <tr><td>es_ES</td><td class="num">35.74%</td><td class="num">35.20%</td><td class="num">37.97%</td><td class="num">37.43%</td></tr>
+            <tr><td>en_US</td><td class="num">36.50%</td><td class="num">36.56%</td><td class="num">39.33%</td><td class="num">39.25%</td></tr>
+            <tr><td>id_ID</td><td class="num">39.86%</td><td class="num">39.59%</td><td class="num">42.31%</td><td class="num">44.16%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">该表使用日界口径，只用于观察「UTC0 是否普遍最低」的方向，不作为因果证据。固定 24h 重算仅覆盖 ja_JP / pt_PT。</p>
+    </div>
+  </details>
+</section>
+
+<footer>
+  <span>NetShort 投放数据分析 · 2026-12-11 · 结论报告</span>
+  <span><a href="https://github.com/gar-su/netshort-tz-roi-report" target="_blank" rel="noopener">GitHub 仓库</a></span>
+</footer>
+
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme');
+  var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function isDark() {
+    if (root.dataset.theme) return root.dataset.theme === 'dark';
+    return media.matches;
+  }
+  function paint() {
+    btn.textContent = isDark() ? '☀ 浅色' : '☾ 深色';
+  }
+  btn.addEventListener('click', function () {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    paint();
+  });
+  if (media.addEventListener) media.addEventListener('change', paint);
+  paint();
+
+  var tip = document.getElementById('tip');
+  function showTip(el) {
+    tip.textContent = el.getAttribute('data-tip') || '';
+    tip.classList.add('on');
+    var r = el.getBoundingClientRect();
+    var x = Math.min(window.innerWidth - 300, Math.max(8, r.left - 20));
+    var y = r.top - 46;
+    tip.style.left = x + 'px';
+    tip.style.top = (y < 8 ? r.bottom + 10 : y) + 'px';
+  }
+  function hideTip() { tip.classList.remove('on'); }
+  document.querySelectorAll('[data-tip]').forEach(function (el) {
+    el.addEventListener('mouseenter', function () { showTip(el); });
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('focus', function () { showTip(el); });
+    el.addEventListener('blur', hideTip);
+  });
+})();
+</script>
+</body>
+</html>
